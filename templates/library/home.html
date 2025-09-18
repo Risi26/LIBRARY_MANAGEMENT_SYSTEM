@@ -1,0 +1,146 @@
+{% extends 'library/base.html' %}
+
+{% block title %}Home - Library Management System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Welcome Section -->
+        <div class="jumbotron bg-primary text-white p-5 rounded mb-4">
+            <h1 class="display-4">Welcome to Our Library</h1>
+            <p class="lead">Discover, borrow, and manage books with our comprehensive library management system.</p>
+            {% if not user.is_authenticated %}
+                <hr class="my-4">
+                <p>Join our library community today!</p>
+                <a class="btn btn-light btn-lg" href="{% url 'library:register' %}" role="button">
+                    <i class="bi bi-person-plus"></i> Register Now
+                </a>
+                <a class="btn btn-outline-light btn-lg ms-2" href="{% url 'library:book_catalog' %}" role="button">
+                    <i class="bi bi-collection"></i> Browse Books
+                </a>
+            {% else %}
+                <hr class="my-4">
+                <p>Welcome back, {{ user.first_name|default:user.username }}!</p>
+                {% if user.role == 'admin' %}
+                    <a class="btn btn-light btn-lg" href="{% url 'library:admin_dashboard' %}" role="button">
+                        <i class="bi bi-speedometer2"></i> Admin Dashboard
+                    </a>
+                {% else %}
+                    <a class="btn btn-light btn-lg" href="{% url 'library:member_dashboard' %}" role="button">
+                        <i class="bi bi-person-circle"></i> My Dashboard
+                    </a>
+                {% endif %}
+                <a class="btn btn-outline-light btn-lg ms-2" href="{% url 'library:book_catalog' %}" role="button">
+                    <i class="bi bi-collection"></i> Browse Books
+                </a>
+            {% endif %}
+        </div>
+
+        <!-- Features Section -->
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 card-hover">
+                    <div class="card-body text-center">
+                        <i class="bi bi-search display-4 text-primary mb-3"></i>
+                        <h5 class="card-title">Search & Browse</h5>
+                        <p class="card-text">Find books by title, author, or category with our advanced search features.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 card-hover">
+                    <div class="card-body text-center">
+                        <i class="bi bi-bookmark-check display-4 text-success mb-3"></i>
+                        <h5 class="card-title">Easy Borrowing</h5>
+                        <p class="card-text">Borrow books with just a few clicks and track your reading history.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 card-hover">
+                    <div class="card-body text-center">
+                        <i class="bi bi-graph-up display-4 text-info mb-3"></i>
+                        <h5 class="card-title">Track Progress</h5>
+                        <p class="card-text">Monitor your reading progress and manage due dates efficiently.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Sidebar -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Library Statistics</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="border-end">
+                            <h3 class="text-primary">{{ total_books }}</h3>
+                            <small class="text-muted">Total Books</small>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <h3 class="text-success">{{ available_books }}</h3>
+                        <small class="text-muted">Available</small>
+                    </div>
+                    <div class="col-12">
+                        <hr>
+                        <h4 class="text-info">{{ total_members }}</h4>
+                        <small class="text-muted">Registered Members</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        {% if user.is_authenticated %}
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-lightning"></i> Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'library:book_catalog' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-search"></i> Search Books
+                        </a>
+                        {% if user.role == 'admin' %}
+                            <a href="{% url 'library:add_book' %}" class="btn btn-outline-success">
+                                <i class="bi bi-plus-circle"></i> Add New Book
+                            </a>
+                            <a href="{% url 'library:manage_borrows' %}" class="btn btn-outline-info">
+                                <i class="bi bi-list-check"></i> Manage Borrows
+                            </a>
+                        {% else %}
+                            <a href="{% url 'library:member_dashboard' %}" class="btn btn-outline-info">
+                                <i class="bi bi-person-circle"></i> My Books
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Recent Activity Section (for logged-in users) -->
+{% if user.is_authenticated and user.role == 'admin' %}
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Activity</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Check the admin dashboard for detailed activity reports and analytics.</p>
+                <a href="{% url 'library:admin_dashboard' %}" class="btn btn-primary">
+                    <i class="bi bi-speedometer2"></i> View Admin Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

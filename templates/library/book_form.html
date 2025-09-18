@@ -1,0 +1,217 @@
+{% extends 'library/base.html' %}
+
+{% block title %}
+    {% if book %}Edit Book{% else %}Add New Book{% endif %} - Library Management System
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">
+                    <i class="bi bi-{% if book %}pencil{% else %}plus-circle{% endif %}"></i>
+                    {% if book %}Edit Book{% else %}Add New Book{% endif %}
+                </h4>
+                <a href="{% url 'library:book_catalog' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left"></i> Back to Catalog
+                </a>
+            </div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    <!-- Title Field -->
+                    <div class="mb-3">
+                        <label for="{{ form.title.id_for_label }}" class="form-label">
+                            <i class="bi bi-book"></i> {{ form.title.label }}
+                            <span class="text-danger">*</span>
+                        </label>
+                        {{ form.title }}
+                        {% if form.title.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.title.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Enter the full title of the book</div>
+                    </div>
+                    
+                    <!-- Author Field -->
+                    <div class="mb-3">
+                        <label for="{{ form.author.id_for_label }}" class="form-label">
+                            <i class="bi bi-person"></i> {{ form.author.label }}
+                            <span class="text-danger">*</span>
+                        </label>
+                        {{ form.author }}
+                        {% if form.author.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.author.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Enter the author's full name</div>
+                    </div>
+                    
+                    <!-- ISBN Field -->
+                    <div class="mb-3">
+                        <label for="{{ form.isbn.id_for_label }}" class="form-label">
+                            <i class="bi bi-upc"></i> {{ form.isbn.label }}
+                            <span class="text-danger">*</span>
+                        </label>
+                        {{ form.isbn }}
+                        {% if form.isbn.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.isbn.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Enter the 13-digit ISBN (e.g., 978-0123456789)</div>
+                    </div>
+                    
+                    <!-- Category Field -->
+                    <div class="mb-3">
+                        <label for="{{ form.category.id_for_label }}" class="form-label">
+                            <i class="bi bi-tag"></i> {{ form.category.label }}
+                            <span class="text-danger">*</span>
+                        </label>
+                        {{ form.category }}
+                        {% if form.category.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.category.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Select the book's category</div>
+                    </div>
+                    
+                    <!-- Copies Fields -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.total_copies.id_for_label }}" class="form-label">
+                                    <i class="bi bi-stack"></i> {{ form.total_copies.label }}
+                                    <span class="text-danger">*</span>
+                                </label>
+                                {{ form.total_copies }}
+                                {% if form.total_copies.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.total_copies.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                <div class="form-text">Total number of copies owned</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="{{ form.available_copies.id_for_label }}" class="form-label">
+                                    <i class="bi bi-check-circle"></i> {{ form.available_copies.label }}
+                                    <span class="text-danger">*</span>
+                                </label>
+                                {{ form.available_copies }}
+                                {% if form.available_copies.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {% for error in form.available_copies.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                <div class="form-text">Number of copies available for borrowing</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Form Validation Alert -->
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger" role="alert">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            {% for error in form.non_field_errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <button type="submit" class="btn btn-{% if book %}warning{% else %}success{% endif %} me-2">
+                                <i class="bi bi-{% if book %}pencil{% else %}plus-circle{% endif %}"></i>
+                                {% if book %}Update Book{% else %}Add Book{% endif %}
+                            </button>
+                            <a href="{% url 'library:book_catalog' %}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                        
+                        {% if book %}
+                            <a href="{% url 'library:delete_book' book.id %}" class="btn btn-outline-danger">
+                                <i class="bi bi-trash"></i> Delete Book
+                            </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Help Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-info-circle"></i> Tips</h6>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li><strong>ISBN:</strong> Use the 13-digit ISBN format. You can find this on the book's back cover or copyright page.</li>
+                    <li><strong>Available Copies:</strong> This should be less than or equal to total copies. It represents books currently available for borrowing.</li>
+                    <li><strong>Categories:</strong> Choose the most appropriate category for better organization and search functionality.</li>
+                    {% if book %}
+                        <li><strong>Editing:</strong> Be careful when reducing available copies if books are currently borrowed.</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add real-time validation feedback
+    const totalCopiesInput = document.getElementById('{{ form.total_copies.id_for_label }}');
+    const availableCopiesInput = document.getElementById('{{ form.available_copies.id_for_label }}');
+    
+    function validateCopies() {
+        const total = parseInt(totalCopiesInput.value) || 0;
+        const available = parseInt(availableCopiesInput.value) || 0;
+        
+        if (available > total) {
+            availableCopiesInput.setCustomValidity('Available copies cannot exceed total copies');
+            availableCopiesInput.classList.add('is-invalid');
+        } else {
+            availableCopiesInput.setCustomValidity('');
+            availableCopiesInput.classList.remove('is-invalid');
+        }
+    }
+    
+    totalCopiesInput.addEventListener('input', validateCopies);
+    availableCopiesInput.addEventListener('input', validateCopies);
+    
+    // ISBN formatting
+    const isbnInput = document.getElementById('{{ form.isbn.id_for_label }}');
+    isbnInput.addEventListener('input', function() {
+        let value = this.value.replace(/[^\d]/g, '');
+        if (value.length >= 3) {
+            value = value.substring(0, 3) + '-' + value.substring(3);
+        }
+        if (value.length >= 5) {
+            value = value.substring(0, 5) + value.substring(5, 15);
+        }
+        this.value = value;
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,319 @@
+{% extends 'library/base.html' %}
+
+{% block title %}Borrow Records Management - Library Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-list-ul"></i> Borrow Records Management</h2>
+    <div class="btn-group" role="group">
+        <a href="{% url 'library:admin_dashboard' %}" class="btn btn-outline-primary">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="{% url 'library:export_borrow_records' %}" class="btn btn-success">
+            <i class="bi bi-download"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- Filters and Search -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label for="search" class="form-label">Search</label>
+                <input type="text" class="form-control" id="search" name="search" 
+                       value="{{ request.GET.search }}" placeholder="Book title, author, or member name">
+            </div>
+            <div class="col-md-2">
+                <label for="status" class="form-label">Status</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">All Status</option>
+                    <option value="borrowed" {% if request.GET.status == 'borrowed' %}selected{% endif %}>Borrowed</option>
+                    <option value="returned" {% if request.GET.status == 'returned' %}selected{% endif %}>Returned</option>
+                    <option value="overdue" {% if request.GET.status == 'overdue' %}selected{% endif %}>Overdue</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="date_from" class="form-label">From Date</label>
+                <input type="date" class="form-control" id="date_from" name="date_from" 
+                       value="{{ request.GET.date_from }}">
+            </div>
+            <div class="col-md-2">
+                <label for="date_to" class="form-label">To Date</label>
+                <input type="date" class="form-control" id="date_to" name="date_to" 
+                       value="{{ request.GET.date_to }}">
+            </div>
+            <div class="col-md-2">
+                <label for="category" class="form-label">Category</label>
+                <select class="form-select" id="category" name="category">
+                    <option value="">All Categories</option>
+                    {% for value, label in categories %}
+                        <option value="{{ value }}" {% if request.GET.category == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+        </form>
+        
+        {% if request.GET.search or request.GET.status or request.GET.date_from or request.GET.date_to or request.GET.category %}
+            <div class="mt-3">
+                <a href="{% url 'library:admin_borrow_records' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-x-circle"></i> Clear Filters
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Statistics Summary -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h4>{{ total_records }}</h4>
+                <small>Total Records</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h4>{{ active_borrows }}</h4>
+                <small>Active Borrows</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h4>{{ overdue_records }}</h4>
+                <small>Overdue Books</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h4>{{ returned_records }}</h4>
+                <small>Returned Books</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Results Info -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="text-muted mb-0">
+        {% if page_obj.paginator.count %}
+            Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }} records
+        {% else %}
+            No records found
+        {% endif %}
+    </p>
+    
+    <div class="btn-group btn-group-sm" role="group">
+        <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="bi bi-funnel"></i> Quick Filters
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="?status=overdue">
+                <i class="bi bi-exclamation-triangle text-danger"></i> Overdue Books
+            </a></li>
+            <li><a class="dropdown-item" href="?status=borrowed">
+                <i class="bi bi-bookmark text-warning"></i> Currently Borrowed
+            </a></li>
+            <li><a class="dropdown-item" href="?status=returned">
+                <i class="bi bi-check-circle text-success"></i> Returned Books
+            </a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="?date_from={{ today|date:'Y-m-d' }}">
+                <i class="bi bi-calendar-day"></i> Today's Activity
+            </a></li>
+        </ul>
+    </div>
+</div>
+
+<!-- Records Table -->
+{% if records %}
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Book</th>
+                            <th>Member</th>
+                            <th>Borrow Date</th>
+                            <th>Due Date</th>
+                            <th>Return Date</th>
+                            <th>Status</th>
+                            <th>Fine</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in records %}
+                            <tr {% if record.is_overdue and record.status == 'borrowed' %}class="table-warning"{% endif %}>
+                                <td>
+                                    <div>
+                                        <strong>
+                                            <a href="{% url 'library:book_detail' record.book.id %}" class="text-decoration-none">
+                                                {{ record.book.title|truncatechars:30 }}
+                                            </a>
+                                        </strong>
+                                        <br>
+                                        <small class="text-muted">
+                                            by {{ record.book.author|truncatechars:20 }}
+                                        </small>
+                                        <br>
+                                        <small class="text-muted">
+                                            <span class="badge bg-secondary">{{ record.book.get_category_display }}</span>
+                                        </small>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div>
+                                        <strong>{{ record.user.get_full_name|default:record.user.username }}</strong>
+                                        <br>
+                                        <small class="text-muted">{{ record.user.email }}</small>
+                                        {% if record.user.phone %}
+                                            <br><small class="text-muted">{{ record.user.phone }}</small>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    {{ record.borrow_date|date:"M d, Y" }}
+                                    <br>
+                                    <small class="text-muted">{{ record.borrow_date|timesince }} ago</small>
+                                </td>
+                                <td>
+                                    {% if record.is_overdue and record.status == 'borrowed' %}
+                                        <span class="text-danger fw-bold">{{ record.due_date|date:"M d, Y" }}</span>
+                                        <br>
+                                        <small class="text-danger">{{ record.days_overdue }} day{{ record.days_overdue|pluralize }} overdue</small>
+                                    {% else %}
+                                        {{ record.due_date|date:"M d, Y" }}
+                                        {% if record.status == 'borrowed' %}
+                                            <br>
+                                            <small class="text-muted">{{ record.days_until_due }} day{{ record.days_until_due|pluralize }} left</small>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.return_date %}
+                                        {{ record.return_date|date:"M d, Y" }}
+                                        <br>
+                                        <small class="text-muted">{{ record.return_date|timesince }} ago</small>
+                                    {% else %}
+                                        <span class="text-muted">Not returned</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.status == 'returned' %}
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-check-circle"></i> Returned
+                                        </span>
+                                    {% elif record.is_overdue %}
+                                        <span class="badge bg-danger">
+                                            <i class="bi bi-exclamation-triangle"></i> Overdue
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-primary">
+                                            <i class="bi bi-bookmark"></i> Borrowed
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.fine_amount %}
+                                        <span class="text-danger fw-bold">${{ record.fine_amount }}</span>
+                                    {% else %}
+                                        <span class="text-muted">$0.00</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{% url 'library:book_detail' record.book.id %}" 
+                                           class="btn btn-outline-primary" title="View Book">
+                                            <i class="bi bi-book"></i>
+                                        </a>
+                                        <a href="{% url 'library:member_dashboard' %}?user={{ record.user.id }}" 
+                                           class="btn btn-outline-info" title="View Member">
+                                            <i class="bi bi-person"></i>
+                                        </a>
+                                        {% if record.status == 'borrowed' %}
+                                            <a href="{% url 'library:return_book' record.id %}" 
+                                               class="btn btn-outline-success" title="Process Return">
+                                                <i class="bi bi-arrow-return-left"></i>
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        <nav aria-label="Records pagination" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page=1">
+                            <i class="bi bi-chevron-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                {% endif %}
+                
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ num }}">{{ num }}</a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.next_page_number }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.paginator.num_pages }}">
+                            <i class="bi bi-chevron-double-right"></i>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-inbox display-1 text-muted"></i>
+            <h4 class="mt-3">No records found</h4>
+            <p class="text-muted">Try adjusting your search criteria or filters.</p>
+            <a href="{% url 'library:admin_borrow_records' %}" class="btn btn-primary">
+                <i class="bi bi-arrow-clockwise"></i> View All Records
+            </a>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

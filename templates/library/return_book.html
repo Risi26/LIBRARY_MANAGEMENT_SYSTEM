@@ -1,0 +1,255 @@
+{% extends 'library/base.html' %}
+
+{% block title %}Return Book - Library Management System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="bi bi-arrow-return-left"></i> Return Book</h4>
+                <a href="{% url 'library:member_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+            <div class="card-body">
+                <!-- Book Information -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="book-cover-placeholder bg-light d-flex align-items-center justify-content-center" style="height: 200px; border-radius: 8px;">
+                            <i class="bi bi-book display-3 text-muted"></i>
+                        </div>
+                    </div>
+                    <div class="col-md-9">
+                        <h3 class="mb-3">{{ borrow_record.book.title }}</h3>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="fw-bold" style="width: 25%;">Author:</td>
+                                <td>{{ borrow_record.book.author }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">ISBN:</td>
+                                <td><code>{{ borrow_record.book.isbn }}</code></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Category:</td>
+                                <td><span class="badge bg-secondary">{{ borrow_record.book.get_category_display }}</span></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Borrower:</td>
+                                <td>{{ borrow_record.user.get_full_name|default:borrow_record.user.username }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Borrowing Details -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title"><i class="bi bi-calendar-check"></i> Borrowing Details</h6>
+                                <table class="table table-sm table-borderless mb-0">
+                                    <tr>
+                                        <td class="fw-bold">Borrow Date:</td>
+                                        <td>{{ borrow_record.borrow_date|date:"F d, Y" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="fw-bold">Due Date:</td>
+                                        <td>
+                                            {% if borrow_record.is_overdue %}
+                                                <span class="text-danger fw-bold">{{ borrow_record.due_date|date:"F d, Y" }}</span>
+                                            {% else %}
+                                                {{ borrow_record.due_date|date:"F d, Y" }}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="fw-bold">Return Date:</td>
+                                        <td>{{ today|date:"F d, Y" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="fw-bold">Days Borrowed:</td>
+                                        <td>{{ days_borrowed }} day{{ days_borrowed|pluralize }}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card {% if borrow_record.is_overdue %}bg-danger text-white{% else %}bg-success text-white{% endif %}">
+                            <div class="card-body text-center">
+                                {% if borrow_record.is_overdue %}
+                                    <i class="bi bi-exclamation-triangle display-4"></i>
+                                    <h5 class="mt-2">Overdue Return</h5>
+                                    <p class="mb-1">{{ borrow_record.days_overdue }} day{{ borrow_record.days_overdue|pluralize }} late</p>
+                                    {% if fine_amount %}
+                                        <h4 class="mb-0">Fine: ${{ fine_amount }}</h4>
+                                    {% endif %}
+                                {% else %}
+                                    <i class="bi bi-check-circle display-4"></i>
+                                    <h5 class="mt-2">On Time Return</h5>
+                                    <p class="mb-0">No fine applicable</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Fine Information -->
+                {% if borrow_record.is_overdue %}
+                    <div class="alert alert-warning" role="alert">
+                        <h6 class="alert-heading"><i class="bi bi-exclamation-triangle"></i> Late Return Fine</h6>
+                        <p class="mb-2">This book is {{ borrow_record.days_overdue }} day{{ borrow_record.days_overdue|pluralize }} overdue.</p>
+                        {% if fine_amount %}
+                            <p class="mb-0"><strong>Total Fine: ${{ fine_amount }}</strong> ({{ borrow_record.days_overdue }} day{{ borrow_record.days_overdue|pluralize }} × $1.00/day)</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                
+                <!-- Book Condition Check -->
+                <div class="card bg-light mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title"><i class="bi bi-shield-check"></i> Book Condition Check</h6>
+                        <p class="mb-3">Please confirm the condition of the book before returning:</p>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="condition1" required>
+                                    <label class="form-check-label" for="condition1">
+                                        Book is in good condition
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="condition2" required>
+                                    <label class="form-check-label" for="condition2">
+                                        No pages are missing or damaged
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="condition3" required>
+                                    <label class="form-check-label" for="condition3">
+                                        Cover is intact and undamaged
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="condition4" required>
+                                    <label class="form-check-label" for="condition4">
+                                        No writing or markings in the book
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle"></i>
+                                If the book is damaged, please report it to the librarian. Damage fees may apply.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Return Form -->
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <!-- Additional Notes -->
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">
+                            <i class="bi bi-chat-text"></i> Additional Notes (Optional)
+                        </label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3" 
+                                  placeholder="Any comments about the book condition or your reading experience..."></textarea>
+                        <div class="form-text">Report any issues or provide feedback about the book</div>
+                    </div>
+                    
+                    <!-- Form Errors -->
+                    {% if form.errors %}
+                        <div class="alert alert-danger" role="alert">
+                            <h6 class="alert-heading"><i class="bi bi-exclamation-triangle"></i> Please correct the following errors:</h6>
+                            {% for field, errors in form.errors.items %}
+                                {% for error in errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <button type="submit" class="btn btn-success btn-lg me-2" id="returnBtn" disabled>
+                                <i class="bi bi-arrow-return-left"></i> Confirm Return
+                            </button>
+                            <a href="{% url 'library:member_dashboard' %}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                        <a href="{% url 'library:book_detail' borrow_record.book.id %}" class="btn btn-outline-primary">
+                            <i class="bi bi-eye"></i> View Book Details
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Return Policy -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-info-circle"></i> Return Policy</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-primary">On-Time Returns</h6>
+                        <ul class="small">
+                            <li>No fees for books returned by due date</li>
+                            <li>Return during library hours</li>
+                            <li>Book drop available 24/7</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Late Returns</h6>
+                        <ul class="small">
+                            <li>$1.00 per day fine for overdue books</li>
+                            <li>Maximum fine: $10.00 per book</li>
+                            <li>Account suspension after 30 days overdue</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const conditionCheckboxes = document.querySelectorAll('input[type="checkbox"][id^="condition"]');
+    const returnBtn = document.getElementById('returnBtn');
+    
+    function checkAllConditions() {
+        const allChecked = Array.from(conditionCheckboxes).every(checkbox => checkbox.checked);
+        returnBtn.disabled = !allChecked;
+        
+        if (allChecked) {
+            returnBtn.classList.remove('btn-secondary');
+            returnBtn.classList.add('btn-success');
+        } else {
+            returnBtn.classList.remove('btn-success');
+            returnBtn.classList.add('btn-secondary');
+        }
+    }
+    
+    conditionCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', checkAllConditions);
+    });
+    
+    // Initial check
+    checkAllConditions();
+});
+</script>
+{% endblock %}

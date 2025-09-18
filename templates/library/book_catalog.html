@@ -1,0 +1,172 @@
+{% extends 'library/base.html' %}
+
+{% block title %}Book Catalog - Library Management System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-collection"></i> Book Catalog</h2>
+    {% if user.is_authenticated and user.role == 'admin' %}
+        <a href="{% url 'library:add_book' %}" class="btn btn-success">
+            <i class="bi bi-plus-circle"></i> Add New Book
+        </a>
+    {% endif %}
+</div>
+
+<!-- Search and Filter Form -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-6">
+                {{ form.query.label_tag }}
+                {{ form.query }}
+            </div>
+            <div class="col-md-3">
+                {{ form.category.label_tag }}
+                {{ form.category }}
+            </div>
+            <div class="col-md-2">
+                {{ form.availability.label_tag }}
+                {{ form.availability }}
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Results Info -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="text-muted mb-0">
+        {% if page_obj.paginator.count %}
+            Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }} books
+        {% else %}
+            No books found
+        {% endif %}
+    </p>
+    
+    {% if request.GET.query or request.GET.category or request.GET.availability %}
+        <a href="{% url 'library:book_catalog' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-x-circle"></i> Clear Filters
+        </a>
+    {% endif %}
+</div>
+
+<!-- Books Grid -->
+{% if books %}
+    <div class="row">
+        {% for book in books %}
+            <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                <div class="card h-100 card-hover">
+                    <div class="card-body">
+                        <h6 class="card-title">{{ book.title }}</h6>
+                        <p class="card-text">
+                            <small class="text-muted">by {{ book.author }}</small><br>
+                            <span class="badge bg-secondary">{{ book.get_category_display }}</span>
+                        </p>
+                        
+                        <div class="mb-2">
+                            {% if book.is_available %}
+                                <span class="badge bg-success status-badge">
+                                    <i class="bi bi-check-circle"></i> Available ({{ book.available_copies }})
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger status-badge">
+                                    <i class="bi bi-x-circle"></i> Out of Stock
+                                </span>
+                            {% endif %}
+                        </div>
+                        
+                        <p class="card-text">
+                            <small class="text-muted">ISBN: {{ book.isbn }}</small>
+                        </p>
+                    </div>
+                    
+                    <div class="card-footer bg-transparent">
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'library:book_detail' book.id %}" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-eye"></i> View Details
+                            </a>
+                            
+                            {% if user.is_authenticated %}
+                                {% if user.role == 'admin' %}
+                                    <div class="btn-group" role="group">
+                                        <a href="{% url 'library:edit_book' book.id %}" class="btn btn-outline-warning btn-sm">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                        <a href="{% url 'library:delete_book' book.id %}" class="btn btn-outline-danger btn-sm">
+                                            <i class="bi bi-trash"></i> Delete
+                                        </a>
+                                    </div>
+                                {% elif book.is_available %}
+                                    <a href="{% url 'library:borrow_book' book.id %}" class="btn btn-success btn-sm">
+                                        <i class="bi bi-bookmark-plus"></i> Borrow
+                                    </a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        <nav aria-label="Book catalog pagination">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if request.GET.query %}query={{ request.GET.query }}&{% endif %}{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}{% if request.GET.availability %}availability={{ request.GET.availability }}&{% endif %}page=1">
+                            <i class="bi bi-chevron-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if request.GET.query %}query={{ request.GET.query }}&{% endif %}{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}{% if request.GET.availability %}availability={{ request.GET.availability }}&{% endif %}page={{ page_obj.previous_page_number }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                {% endif %}
+                
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?{% if request.GET.query %}query={{ request.GET.query }}&{% endif %}{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}{% if request.GET.availability %}availability={{ request.GET.availability }}&{% endif %}page={{ num }}">{{ num }}</a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if request.GET.query %}query={{ request.GET.query }}&{% endif %}{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}{% if request.GET.availability %}availability={{ request.GET.availability }}&{% endif %}page={{ page_obj.next_page_number }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if request.GET.query %}query={{ request.GET.query }}&{% endif %}{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}{% if request.GET.availability %}availability={{ request.GET.availability }}&{% endif %}page={{ page_obj.paginator.num_pages }}">
+                            <i class="bi bi-chevron-double-right"></i>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="text-center py-5">
+        <i class="bi bi-book display-1 text-muted"></i>
+        <h4 class="mt-3">No books found</h4>
+        <p class="text-muted">Try adjusting your search criteria or browse all books.</p>
+        {% if user.is_authenticated and user.role == 'admin' %}
+            <a href="{% url 'library:add_book' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Add First Book
+            </a>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

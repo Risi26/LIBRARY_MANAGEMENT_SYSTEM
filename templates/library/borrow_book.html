@@ -1,0 +1,176 @@
+{% extends 'library/base.html' %}
+
+{% block title %}Borrow Book - Library Management System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="bi bi-bookmark-plus"></i> Borrow Book</h4>
+                <a href="{% url 'library:book_detail' book.id %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left"></i> Back to Book
+                </a>
+            </div>
+            <div class="card-body">
+                <!-- Book Information -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="book-cover-placeholder bg-light d-flex align-items-center justify-content-center" style="height: 200px; border-radius: 8px;">
+                            <i class="bi bi-book display-3 text-muted"></i>
+                        </div>
+                    </div>
+                    <div class="col-md-9">
+                        <h3 class="mb-3">{{ book.title }}</h3>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="fw-bold" style="width: 25%;">Author:</td>
+                                <td>{{ book.author }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">ISBN:</td>
+                                <td><code>{{ book.isbn }}</code></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Category:</td>
+                                <td><span class="badge bg-secondary">{{ book.get_category_display }}</span></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Available Copies:</td>
+                                <td>
+                                    <span class="badge bg-success">{{ book.available_copies }} Available</span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Borrowing Information -->
+                <div class="alert alert-info" role="alert">
+                    <h6 class="alert-heading"><i class="bi bi-info-circle"></i> Borrowing Information</h6>
+                    <ul class="mb-0">
+                        <li><strong>Borrower:</strong> {{ user.get_full_name|default:user.username }} ({{ user.email }})</li>
+                        <li><strong>Borrow Date:</strong> {{ today|date:"F d, Y" }}</li>
+                        <li><strong>Due Date:</strong> {{ due_date|date:"F d, Y" }} ({{ loan_period }} days)</li>
+                        <li><strong>Late Return Policy:</strong> $1.00 per day after due date</li>
+                    </ul>
+                </div>
+                
+                <!-- Current Borrowed Books Warning -->
+                {% if current_borrows_count > 0 %}
+                    <div class="alert alert-warning" role="alert">
+                        <h6 class="alert-heading"><i class="bi bi-exclamation-triangle"></i> Current Borrowed Books</h6>
+                        <p class="mb-0">You currently have {{ current_borrows_count }} book{{ current_borrows_count|pluralize }} borrowed. 
+                        <a href="{% url 'library:member_dashboard' %}" class="alert-link">View your dashboard</a> to see all borrowed books and due dates.</p>
+                    </div>
+                {% endif %}
+                
+                <!-- Overdue Books Warning -->
+                {% if overdue_count > 0 %}
+                    <div class="alert alert-danger" role="alert">
+                        <h6 class="alert-heading"><i class="bi bi-exclamation-triangle"></i> Overdue Books</h6>
+                        <p class="mb-0">You have {{ overdue_count }} overdue book{{ overdue_count|pluralize }}. Please return them as soon as possible to avoid additional fines.</p>
+                    </div>
+                {% endif %}
+                
+                <!-- Borrowing Form -->
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <!-- Terms and Conditions -->
+                    <div class="card bg-light mb-3">
+                        <div class="card-body">
+                            <h6 class="card-title"><i class="bi bi-file-text"></i> Terms and Conditions</h6>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="terms" name="terms" required>
+                                <label class="form-check-label" for="terms">
+                                    I agree to the following terms:
+                                </label>
+                            </div>
+                            <ul class="mt-2 mb-0 small text-muted">
+                                <li>I will return the book by the due date ({{ due_date|date:"F d, Y" }})</li>
+                                <li>I understand that late returns incur a fine of $1.00 per day</li>
+                                <li>I will take care of the book and report any damage immediately</li>
+                                <li>I will not lend this book to others</li>
+                                <li>I understand that lost books must be replaced or paid for</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <!-- Form Errors -->
+                    {% if form.errors %}
+                        <div class="alert alert-danger" role="alert">
+                            <h6 class="alert-heading"><i class="bi bi-exclamation-triangle"></i> Please correct the following errors:</h6>
+                            {% for field, errors in form.errors.items %}
+                                {% for error in errors %}
+                                    <div>{{ error }}</div>
+                                {% endfor %}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <button type="submit" class="btn btn-success btn-lg me-2" id="borrowBtn" disabled>
+                                <i class="bi bi-bookmark-plus"></i> Confirm Borrow
+                            </button>
+                            <a href="{% url 'library:book_detail' book.id %}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </a>
+                        </div>
+                        <a href="{% url 'library:member_dashboard' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-person-circle"></i> My Dashboard
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Library Rules -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-book"></i> Library Rules & Guidelines</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Borrowing Limits</h6>
+                        <ul class="small">
+                            <li>Maximum 5 books at a time</li>
+                            <li>{{ loan_period }}-day loan period</li>
+                            <li>Renewals available if no holds</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Fines & Fees</h6>
+                        <ul class="small">
+                            <li>$1.00 per day for overdue books</li>
+                            <li>Replacement cost for lost books</li>
+                            <li>$5.00 processing fee for damaged books</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const termsCheckbox = document.getElementById('terms');
+    const borrowBtn = document.getElementById('borrowBtn');
+    
+    termsCheckbox.addEventListener('change', function() {
+        borrowBtn.disabled = !this.checked;
+        if (this.checked) {
+            borrowBtn.classList.remove('btn-secondary');
+            borrowBtn.classList.add('btn-success');
+        } else {
+            borrowBtn.classList.remove('btn-success');
+            borrowBtn.classList.add('btn-secondary');
+        }
+    });
+});
+</script>
+{% endblock %}
